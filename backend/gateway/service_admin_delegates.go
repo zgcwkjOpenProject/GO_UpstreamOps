@@ -4,7 +4,7 @@ package gateway
 import (
 	"context"
 
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/storage"
 )
 
 // CreateGroup 创建网关分组。

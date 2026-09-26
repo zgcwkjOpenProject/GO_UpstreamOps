@@ -14,8 +14,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/gateway/protocol"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/gateway/protocol"
+	"upstream-ops/backend/storage"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -441,6 +442,7 @@ func (rt *Runtime) forwardStreamIncrementalWithToolBridge(
 		pendingLines     []string
 		sawUpstreamData  bool
 		errorEventSent   bool
+		wroteDone        bool
 		lastDownstreamAt = time.Now()
 		usageBuf         bytes.Buffer
 		tokens           UsageTokens
@@ -485,6 +487,11 @@ func (rt *Runtime) forwardStreamIncrementalWithToolBridge(
 			}
 			if rt.sseFrameIsTerminal(f) {
 				result.DownstreamComplete = true
+				// OpenAI Chat 客户端需要知道 [DONE] 已实际写出到线缆，
+				// 以便上游仅以 finish_reason chunk 收尾（不发 [DONE]）时补帧。
+				if clientKind == protocol.KindOpenAIChat && strings.Contains(string(f), "data: [DONE]") {
+					wroteDone = true
+				}
 			}
 		}
 		rt.flushWriter(c)
@@ -533,7 +540,16 @@ func (rt *Runtime) forwardStreamIncrementalWithToolBridge(
 				b.WriteByte('\n')
 			}
 			b.WriteByte('\n')
-			frames = [][]byte{[]byte(b.String())}
+			frame := []byte(b.String())
+			// 上下文长度不足时上游以 finish_reason:"length" 收尾，推理模型常把额度耗尽在
+			// reasoning_content 上导致 content 为空，下游（如 Copilot）会报「无响应」。
+			// OpenAI Chat 直连透传时将其改写为 stop 并补一条截断提示，避免客户端报错。
+			if clientKind == protocol.KindOpenAIChat && upKind == protocol.KindOpenAIChat {
+				if rewritten := rewriteOpenAIChatLengthTerminal(frame); len(rewritten) > 0 {
+					frame = rewritten
+				}
+			}
+			frames = [][]byte{frame}
 		}
 		return writeFrames(frames)
 	}
@@ -687,9 +703,20 @@ func (rt *Runtime) forwardStreamIncrementalWithToolBridge(
 						return result
 					}
 					if !result.ClientDisconnected {
-						sendTerminalError("stream_incomplete", msg)
+						// 上游在内容发完后、未带终态帧就关连接。
+						// OpenAI Chat 客户端（如 Copilot）：内容已完整交付，仅缺结束信号 ——
+						// 补干净的 data: [DONE]，避免错误帧引发 "no response was returned"。
+						// Anthropic / Responses 终态为显式事件，缺失即代表没收完，保留错误帧。
+						if !(clientKind == protocol.KindOpenAIChat && sawUpstreamData && !errorEventSent) {
+							sendTerminalError("stream_incomplete", msg)
+							result.StreamErr = errors.New(msg)
+						}
 					}
-					result.StreamErr = errors.New(msg)
+					// OpenAI Chat 收尾兜底：已交付内容但未写过 [DONE] 时补帧（覆盖「finish_reason 收尾」与「丢 [DONE]」两态）。
+					rt.ensureChatDoneTerminal(c, clientKind, &result, sawUpstreamData, errorEventSent, wroteDone)
+					if !result.DownstreamComplete {
+						result.StreamErr = errors.New(msg)
+					}
 					rt.finalizeStreamClientDisconnect(&result)
 					return result
 				}
@@ -717,6 +744,7 @@ func (rt *Runtime) forwardStreamIncrementalWithToolBridge(
 					return result
 				}
 				// 已 commit：收尾转换（客户端已断则 writeFrames 会跳过写出）
+				rt.ensureChatDoneTerminal(c, clientKind, &result, sawUpstreamData, errorEventSent, wroteDone)
 				closeConverters()
 				result.Tokens = rt.finalizeStreamTokens(tokens, usageBuf.Bytes(), upKind)
 				rt.finalizeStreamClientDisconnect(&result)
@@ -783,6 +811,9 @@ func (rt *Runtime) forwardStreamIncrementalWithToolBridge(
 						}
 						result.StreamErr = errors.New(terminalMessage)
 					}
+					// OpenAI Chat 收尾兜底：已交付内容但未写过 [DONE] 时补帧
+					// （覆盖上游仅以 finish_reason chunk 收尾、不发 [DONE] 的场景）。
+					rt.ensureChatDoneTerminal(c, clientKind, &result, sawUpstreamData, errorEventSent, wroteDone)
 					rt.finalizeStreamClientDisconnect(&result)
 					return result
 				}

@@ -14,10 +14,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/config"
-	"github.com/bejix/upstream-ops/backend/connector"
-	"github.com/bejix/upstream-ops/backend/crypto"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/config"
+	"upstream-ops/backend/connector"
+	"upstream-ops/backend/crypto"
+	"upstream-ops/backend/storage"
 )
 
 // 使用记录 attempt_kind

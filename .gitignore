@@ -12,7 +12,6 @@
 /upstream-ops.exe
 /upstream-ops-*.tar
 /upstream-ops.deploy.env
-/docker-compose.deploy.yml
 
 # Test / coverage
 *.test
@@ -40,7 +39,7 @@ frontend/.vite/
 frontend/.turbo/
 
 # Embedded frontend dist — 仓库里只保留 .gitkeep 占位，
-# 真实 dist 在 docker build 阶段由 frontend-builder 填充。
+# 真实 dist 在本地前端构建后生成。
 web/dist/*
 !web/dist/.gitkeep
 
@@ -48,7 +47,7 @@ web/dist/*
 .DS_Store
 Thumbs.db
 
-# Docker volumes
+# Local data / volumes
 data/
 postgres-data/
 
@@ -57,8 +56,6 @@ postgres-data/
 CLAUDE.md
 
 # Demo overlay —— 本地演示沙箱，永远不进 git
-Dockerfile.demo
-docker-compose.demo.yml
 Caddyfile.demo
 .env.demo
 deploy-demo.sh

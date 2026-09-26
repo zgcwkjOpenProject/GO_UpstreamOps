@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/bejix/upstream-ops/backend/gateway/protocol"
+	"upstream-ops/backend/gateway/protocol"
 )
 
 type protocolKind = protocol.Kind

@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/channel"
-	_ "github.com/bejix/upstream-ops/backend/connector/newapi"
-	_ "github.com/bejix/upstream-ops/backend/connector/sub2api"
-	"github.com/bejix/upstream-ops/backend/crypto"
-	"github.com/bejix/upstream-ops/backend/notify"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/channel"
+	_ "upstream-ops/backend/connector/newapi"
+	_ "upstream-ops/backend/connector/sub2api"
+	"upstream-ops/backend/crypto"
+	"upstream-ops/backend/notify"
+	"upstream-ops/backend/storage"
 	"gorm.io/gorm"
 )
 

@@ -1,6 +1,6 @@
-module github.com/bejix/upstream-ops
+module upstream-ops
 
-go 1.23
+go 1.26
 
 require (
 	github.com/gin-gonic/gin v1.10.0

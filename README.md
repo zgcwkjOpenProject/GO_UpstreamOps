@@ -8,20 +8,6 @@ It also includes an OpenAI / Claude / Responses compatible request gateway: crea
 
 > This project is based on [worryzyy/upstream-hub](https://github.com/worryzyy/upstream-hub). Thanks to [@worryzyy](https://github.com/worryzyy) for the original open-source work.
 
-## Sponsor
-
-<details open>
-<summary>Click to expand</summary>
-
-<table>
-<tr>
-<td width="180"><a href="https://cmzi.com/aff/CHTVTQWE"><img src="https://zhenxiansheng-1251032746.file.myqcloud.com/Markdown/2020/12/29/zi-yuan-32.png" alt="cmzi.com" width="150"></a></td>
-<td>Thanks to 触摸云 for sponsoring this project. 触摸云 provides overseas cloud computing services, including Hong Kong cloud servers, US high-defense servers, physical servers, protection services, acceleration CDN, and self-developed CDN systems. UpstreamOps users can use <a href="https://cmzi.com/aff/CHTVTQWE">this link</a>.</td>
-</tr>
-</table>
-
-</details>
-
 ## Why Use UpstreamOps
 
 When you maintain multiple NewAPI or Sub2API upstream accounts, balance, spending, rates, announcements, API keys, subscriptions, and recharge entry points are usually scattered across different admin panels. Manually logging in one by one is repetitive and can easily miss low balances, rate changes, login failures, expiring subscriptions, or upstream announcements.
@@ -34,22 +20,6 @@ UpstreamOps focuses on these problems:
 - Historical tracking: rate changes, balance snapshots, notification logs, and upstream announcements are stored locally.
 - Easier operations: API key management, recharge, redeem, subscription purchase, and renewal are available from one entry point.
 - Complex network support: global proxy support with per-upstream, per-notification-channel, and per-captcha-provider proxy switches.
-
-## Preview
-
-![UpstreamOps preview 1](docs/images/demo1.png)
-
-![UpstreamOps preview 2](docs/images/demo2.png)
-
-![UpstreamOps preview 3](docs/images/demo3.png)
-
-![UpstreamOps preview 4](docs/images/demo4.png)
-
-![UpstreamOps preview 5](docs/images/demo5.png)
-
-![UpstreamOps preview 6](docs/images/demo6.png)
-
-![UpstreamOps preview 7](docs/images/demo7.png)
 
 ## Features
 
@@ -249,7 +219,7 @@ Saving writes the configuration file. Applying settings hot-reloads authenticati
 
 ## Quick Start
 
-### Docker Compose with SQLite
+### Run Locally (SQLite)
 
 SQLite is the default deployment mode.
 
@@ -273,57 +243,49 @@ ADMIN_USERNAME=admin
 ADMIN_PASSWORD=replace-with-a-strong-password
 ```
 
-Docker pulls `ghcr.io/bejix/upstream-ops:${IMAGE_TAG:-latest}` by default. Configuration and data are stored in the host `data/` directory.
+Configuration and data are stored in the local `data/` directory.
 
-Start:
+Build the frontend first so it gets embedded into the backend binary:
 
 ```bash
-docker compose up -d
+cd frontend
+pnpm install
+pnpm build
+cd ..
+```
+
+Then run the server:
+
+```bash
+go run ./cmd/server
 ```
 
 Default URL:
 
 ```text
-http://localhost:8080
+http://localhost:8418
 ```
 
-Default database file inside the container:
+Default database file:
 
 ```text
-/app/data/upstream-ops.db
+data/upstream-ops.db
 ```
 
-The host file is `data/upstream-ops.db`. Runtime system settings are persisted to `data/config.yaml`.
-
-### Pin the Image Version
-
-The default image tag comes from `.env`:
-
-```env
-IMAGE_TAG=latest
-```
-
-For production, pin a specific version:
-
-```env
-IMAGE_TAG=v0.0.10
-```
+Runtime system settings are persisted to `data/config.yaml`.
 
 ## MySQL Deployment
 
-Use the MySQL compose file together with the base compose file:
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.mysql.yml up -d
-```
-
-Required `.env` values:
+To use MySQL instead of SQLite, set the following `.env` values:
 
 ```env
 APP_SECRET=replace-with-a-random-string-at-least-32-bytes
-MYSQL_DATABASE=upstreamops
-MYSQL_USER=upstreamops
-MYSQL_PASSWORD=replace-with-database-password
+DATABASE_DRIVER=mysql
+DATABASE_HOST=127.0.0.1
+DATABASE_PORT=3306
+DATABASE_USER=upstreamops
+DATABASE_PASSWORD=replace-with-database-password
+DATABASE_NAME=upstreamops
 MYSQL_ROOT_PASSWORD=replace-with-root-password
 MYSQL_PORT=33069
 ```
@@ -333,14 +295,12 @@ MYSQL_PORT=33069
 ### Basic
 
 ```env
-HTTP_PORT=8080
-IMAGE_TAG=latest
+SERVER_PORT=8418
 SERVER_MODE=release
 LOG_LEVEL=info
 ```
 
-- `HTTP_PORT`: host port.
-- `IMAGE_TAG`: Docker image tag.
+- `SERVER_PORT`: backend listen port.
 - `SERVER_MODE`: Gin mode, usually `release`.
 - `LOG_LEVEL`: log level.
 

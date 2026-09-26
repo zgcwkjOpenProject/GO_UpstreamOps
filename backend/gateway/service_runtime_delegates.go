@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/config"
-	"github.com/bejix/upstream-ops/backend/connector"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/config"
+	"upstream-ops/backend/connector"
+	"upstream-ops/backend/storage"
 	"github.com/gin-gonic/gin"
 )
 

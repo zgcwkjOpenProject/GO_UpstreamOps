@@ -10,7 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/gateway/protocol"
+	"upstream-ops/backend/gateway/protocol"
+	"upstream-ops/backend/storage"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -193,6 +195,94 @@ func TestForwardStream_ResponsesEOFWithoutTerminalFails(t *testing.T) {
 	}
 	if !strings.Contains(rec.Body.String(), "event: response.failed") {
 		t.Fatalf("missing Responses failure terminal: %s", rec.Body.String())
+	}
+}
+
+func TestForwardStream_ChatEOFAfterContentSucceedsWithDone(t *testing.T) {
+	// OpenAI Chat 上游在发出内容 chunk 后、未带 [DONE] 就提前关闭连接（偶发丢 [DONE] / 提前 EOF）。
+	// 已成功交付的内容是完整的，仅缺结束信号；网关应补一个干净的 data: [DONE]，
+	// 而非错误帧，避免客户端（如 Copilot）报 "no response was returned"。
+	gin.SetMode(gin.TestMode)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, "data: {\"id\":\"1\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"delta\":{\"content\":\"hello\"}}]}\n\n")
+		// 不发 [DONE]，直接结束响应 → 模拟上游提前关连接
+	}))
+	defer upstream.Close()
+
+	svc := &Service{}
+	rec := &flushRecorder{ResponseRecorder: httptest.NewRecorder()}
+	c, _ := gin.CreateTestContext(rec)
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+	res := svc.forwardStream(
+		c.Request.Context(), c, &upstreamTarget{BaseURL: upstream.URL, APIKey: "k"}, "/v1/chat/completions", http.MethodPost,
+		nil, []byte(`{"model":"m","stream":true}`), protocol.KindOpenAIChat, protocol.KindOpenAIChat, "m", false, 0,
+	)
+	if !res.Committed {
+		t.Fatalf("content should be committed: %+v", res)
+	}
+	if !res.DownstreamComplete {
+		t.Fatalf("expected DownstreamComplete=true after injected [DONE]: %+v", res)
+	}
+	if res.StreamErr != nil {
+		t.Fatalf("Chat EOF after full content must not be a stream error: %+v", res)
+	}
+	if res.ClientDisconnected {
+		t.Fatalf("client was not disconnected: %+v", res)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "data: [DONE]") {
+		t.Fatalf("client body missing [DONE]: %s", body)
+	}
+	if strings.Contains(body, `"error"`) {
+		t.Fatalf("client body should not contain error frame: %s", body)
+	}
+}
+
+func TestForwardStream_DirectProviderEOFAfterContentSucceedsWithDone(t *testing.T) {
+	// 直连渠道（Provider 来源）链路：上游为 OpenAI 兼容、发出内容 chunk 后未带 [DONE] 就关连接。
+	// 与监控渠道共用同一 forwardStream 增量路径，clientKind 取入站协议（KindOpenAIChat），
+	// 故同样应在内容已交付时补干净的 data: [DONE]，而非错误帧。
+	gin.SetMode(gin.TestMode)
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.WriteHeader(http.StatusOK)
+		_, _ = io.WriteString(w, "data: {\"id\":\"1\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"delta\":{\"content\":\"hi\"},\"finish_reason\":\"stop\"},{\"index\":1,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n")
+		// 不发 [DONE]，直接结束响应 → 模拟直连上游提前关连接
+	}))
+	defer upstream.Close()
+
+	svc := &Service{}
+	rec := &flushRecorder{ResponseRecorder: httptest.NewRecorder()}
+	c, _ := gin.CreateTestContext(rec)
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/chat/completions", nil)
+	// 直连渠道：target 携带 Provider，与 resolveUpstreamTarget 为 provider 来源时构造的形状一致。
+	target := &upstreamTarget{
+		BaseURL:  upstream.URL,
+		APIKey:   "k",
+		Provider: &storage.GatewayProvider{Name: "直连 #1"},
+	}
+	res := svc.forwardStream(
+		c.Request.Context(), c, target, "/v1/chat/completions", http.MethodPost,
+		http.Header{"Content-Type": []string{"application/json"}},
+		[]byte(`{"model":"m","stream":true}`), protocol.KindOpenAIChat, protocol.KindOpenAIChat, "m", false, 0,
+	)
+	if !res.Committed {
+		t.Fatalf("content should be committed: %+v", res)
+	}
+	if !res.DownstreamComplete {
+		t.Fatalf("expected DownstreamComplete=true after injected [DONE]: %+v", res)
+	}
+	if res.StreamErr != nil {
+		t.Fatalf("direct-provider EOF after full content must not be a stream error: %+v", res)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "data: [DONE]") {
+		t.Fatalf("client body missing [DONE]: %s", body)
+	}
+	if strings.Contains(body, `"error"`) {
+		t.Fatalf("client body should not contain error frame: %s", body)
 	}
 }
 
@@ -400,6 +490,54 @@ func TestSSEFrameIsTerminal(t *testing.T) {
 		if got := (&Runtime{Service: &Service{}}).sseFrameIsTerminal([]byte(tc.in)); got != tc.want {
 			t.Fatalf("(&Runtime{Service: &Service{}}).sseFrameIsTerminal(%q)=%v want %v", tc.in, got, tc.want)
 		}
+	}
+}
+
+func TestRewriteOpenAIChatLengthTerminal(t *testing.T) {
+	// 截断且 content 为空（仅有 reasoning_content）：新增 content 并改写为 stop
+	empty := []byte("data: {\"choices\":[{\"delta\":{\"role\":\"assistant\",\"reasoning_content\":\"...\"},\"finish_reason\":\"length\",\"index\":0}],\"model\":\"hy3\",\"usage\":{\"completion_tokens\":4096,\"prompt_tokens\":40155,\"total_tokens\":44251}}\n\n")
+	got := string(rewriteOpenAIChatLengthTerminal(empty))
+	if !strings.Contains(got, `"finish_reason":"stop"`) {
+		t.Fatalf("finish_reason not rewritten: %s", got)
+	}
+	if !strings.Contains(got, "已达最大输出长度被截断") {
+		t.Fatalf("truncation notice missing: %s", got)
+	}
+	if strings.Contains(got, `"finish_reason":"length"`) {
+		t.Fatalf("length still present: %s", got)
+	}
+	// usage / model 应保持
+	if !strings.Contains(got, `"total_tokens":44251`) || !strings.Contains(got, `"model":"hy3"`) {
+		t.Fatalf("usage/model lost: %s", got)
+	}
+
+	// 已有 content：在末尾追加提示，不重复追加
+	withContent := []byte("data: {\"choices\":[{\"delta\":{\"content\":\"partial\"},\"finish_reason\":\"length\",\"index\":0}]}\n\n")
+	got2 := string(rewriteOpenAIChatLengthTerminal(withContent))
+	// 末尾追加提示：content 以原内容开头且含提示正文（注意 JSON 会把 \n 转义为 \\n，
+	// 故仅对纯中文提示正文做子串判定，避免 newline 表示差异）。
+	if !strings.Contains(got2, `"content":"partial`) {
+		t.Fatalf("original content dropped: %s", got2)
+	}
+	if !strings.Contains(got2, "已达最大输出长度被截断") {
+		t.Fatalf("notice not appended to existing content: %s", got2)
+	}
+
+	// 非 length 终帧：原样返回
+	stop := []byte("data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\",\"index\":0}]}\n\n")
+	if string(rewriteOpenAIChatLengthTerminal(stop)) != string(stop) {
+		t.Fatalf("stop frame should be unchanged")
+	}
+
+	// 普通 delta chunk：原样返回
+	delta := []byte("data: {\"choices\":[{\"delta\":{\"content\":\"hi\"},\"index\":0}]}\n\n")
+	if string(rewriteOpenAIChatLengthTerminal(delta)) != string(delta) {
+		t.Fatalf("delta frame should be unchanged")
+	}
+
+	// 已含提示：不再重复改写（幂等）
+	if string(rewriteOpenAIChatLengthTerminal(empty)) != got {
+		t.Fatalf("rewrite not idempotent")
 	}
 }
 

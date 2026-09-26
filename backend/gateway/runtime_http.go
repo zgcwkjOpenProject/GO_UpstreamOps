@@ -7,8 +7,8 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/config"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/config"
+	"upstream-ops/backend/storage"
 )
 
 func (rt *Runtime) gatewayRuntime() config.GatewayConfig {

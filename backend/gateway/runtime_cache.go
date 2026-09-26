@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/connector"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/connector"
+	"upstream-ops/backend/storage"
 )
 
 func (rt *Runtime) loadGroupsByChannel(ctx context.Context, routes []storage.GatewayRoute) map[uint][]connector.APIKeyGroup {

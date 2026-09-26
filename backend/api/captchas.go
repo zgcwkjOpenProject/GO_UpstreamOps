@@ -3,9 +3,9 @@ package api
 import (
 	"net/http"
 
-	"github.com/bejix/upstream-ops/backend/captcha"
-	"github.com/bejix/upstream-ops/backend/config"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/captcha"
+	"upstream-ops/backend/config"
+	"upstream-ops/backend/storage"
 	"github.com/gin-gonic/gin"
 )
 

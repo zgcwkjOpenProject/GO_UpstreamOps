@@ -11,10 +11,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/bejix/upstream-ops/backend/channel"
-	"github.com/bejix/upstream-ops/backend/connector"
-	"github.com/bejix/upstream-ops/backend/progress"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/channel"
+	"upstream-ops/backend/connector"
+	"upstream-ops/backend/progress"
+	"upstream-ops/backend/storage"
 	"github.com/gin-gonic/gin"
 )
 

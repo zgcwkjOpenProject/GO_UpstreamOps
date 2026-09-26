@@ -11,12 +11,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/captcha"
-	"github.com/bejix/upstream-ops/backend/config"
-	"github.com/bejix/upstream-ops/backend/connector"
-	"github.com/bejix/upstream-ops/backend/crypto"
-	"github.com/bejix/upstream-ops/backend/progress"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/captcha"
+	"upstream-ops/backend/config"
+	"upstream-ops/backend/connector"
+	"upstream-ops/backend/crypto"
+	"upstream-ops/backend/progress"
+	"upstream-ops/backend/storage"
 )
 
 // SessionRefreshThreshold 距离过期还有多久就提前刷新登录。

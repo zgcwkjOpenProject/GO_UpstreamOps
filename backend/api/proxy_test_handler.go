@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/config"
+	"upstream-ops/backend/config"
 	"github.com/gin-gonic/gin"
 	"github.com/go-resty/resty/v2"
 )

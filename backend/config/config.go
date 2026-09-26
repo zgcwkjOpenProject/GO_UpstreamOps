@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/storage"
 	"github.com/spf13/viper"
 	"gopkg.in/yaml.v3"
 )

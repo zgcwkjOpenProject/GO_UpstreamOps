@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/gateway/protocol"
+	"upstream-ops/backend/gateway/protocol"
 	"github.com/gin-gonic/gin"
 )
 
