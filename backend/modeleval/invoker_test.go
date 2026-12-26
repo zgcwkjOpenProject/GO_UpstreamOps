@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bejix/upstream-ops/backend/gateway"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/gateway"
+	"upstream-ops/backend/storage"
 )
 
 func TestInvoker_ChatStreamThroughRealEngine(t *testing.T) {

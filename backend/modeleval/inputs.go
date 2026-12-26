@@ -10,7 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/storage"
 )
 
 // 用例输入限制。

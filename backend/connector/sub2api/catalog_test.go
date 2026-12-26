@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/bejix/upstream-ops/backend/connector"
+	"upstream-ops/backend/connector"
 )
 
 func newCatalogServer(t *testing.T, settings string, routes map[string]string) *httptest.Server {

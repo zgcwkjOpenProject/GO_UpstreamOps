@@ -21,8 +21,8 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 
-	lmfpd "github.com/bejix/upstream-ops/backend/modeleval/dubias"
-	"github.com/bejix/upstream-ops/backend/storage"
+	lmfpd "upstream-ops/backend/modeleval/dubias"
+	"upstream-ops/backend/storage"
 )
 
 // 夹具：按 SDK 公开的 shared-detector-v2 布局现场编码一个 3 模型的小 detector（不提交二进制、不依赖 49M 数据）。

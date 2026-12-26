@@ -10,8 +10,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/bejix/upstream-ops/backend/notify"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/notify"
+	"upstream-ops/backend/storage"
 	"gorm.io/gorm"
 )
 

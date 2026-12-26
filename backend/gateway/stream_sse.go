@@ -9,7 +9,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/bejix/upstream-ops/backend/gateway/protocol"
+	"upstream-ops/backend/gateway/protocol"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -105,6 +106,12 @@ func (rt *Runtime) sseFrameIsTerminal(frame []byte) bool {
 	if strings.Contains(s, "data: [DONE]") || strings.Contains(s, "data:[DONE]") {
 		return true
 	}
+	// OpenAI Chat 系：含终态 finish_reason 的 chunk 也算收尾。
+	// 有些上游在发完 finish_reason=stop 后直接关闭连接、不再发 [DONE]，
+	// 此时若已写出该 chunk，客户端关连接属于正常收尾而非中途断开。
+	if openAIChatChunkTerminal(s) {
+		return true
+	}
 	// Anthropic：message_stop / error 事件
 	if strings.Contains(s, "event: message_stop") || strings.Contains(s, "event:message_stop") {
 		return true
@@ -134,6 +141,110 @@ func (rt *Runtime) sseFrameIsTerminal(frame []byte) bool {
 		return true
 	}
 	return false
+}
+
+// openAIChatChunkTerminal 判断一个 OpenAI Chat 流式 chunk 是否携带终态 finish_reason。
+// 上游可能在 finish_reason=stop/length/tool_calls/content_filter 后直接关连接而不发 [DONE]，
+// 此时该 chunk 即代表流正常结束，客户端收完后关连接算成功收尾而非中途断开。
+func openAIChatChunkTerminal(frame string) bool {
+	idx := strings.Index(frame, "data:")
+	if idx < 0 {
+		return false
+	}
+	data := strings.TrimSpace(frame[idx+len("data:"):])
+	data = strings.TrimPrefix(data, " ")
+	if data == "" || data == "[DONE]" {
+		return false
+	}
+	var payload map[string]any
+	if json.Unmarshal([]byte(data), &payload) != nil {
+		return false
+	}
+	// 只有明确出现 choices 且 finish_reason 非空才认作终态；
+	// 普通 delta chunk 没有 finish_reason（或为空），不会被误判。
+	choices, _ := payload["choices"].([]any)
+	if len(choices) == 0 {
+		return false
+	}
+	for _, ch := range choices {
+		m, _ := ch.(map[string]any)
+		if m == nil {
+			continue
+		}
+		if fr, _ := m["finish_reason"].(string); fr != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// streamLengthTruncationNotice 在命中上游 finish_reason:"length"（达到最大输出长度被截断）
+// 时追加到终帧 delta.content 末尾的提示文本。推理模型常把额度耗尽在 reasoning_content 上，
+// 导致 content 为空、下游客户端（如 VS Code Copilot）报「无响应」。
+const streamLengthTruncationNotice = "\n\n[提示：本次回复已达最大输出长度被截断，发送“继续”可获取剩余内容。]"
+
+// rewriteOpenAIChatLengthTerminal 将 OpenAI Chat 流式 chunk 中 finish_reason="length"
+// 改写为 "stop"，并在 choices[].delta 中确保存在非空 content：
+//   - 已有 content：在其后追加提示文本；
+//   - 无 content（仅 reasoning_content 或被截断时无内容）：新增 content 字段并赋提示文本。
+//
+// 保持 usage / model 等字段不变。未命中（非 length 终帧、解析失败、非 JSON）时原样返回。
+// 命中改写后，下游客户端收到的是正常 stop 收尾 + 非空 content，而非「无响应 / 报错」。
+func rewriteOpenAIChatLengthTerminal(frame []byte) []byte {
+	s := string(frame)
+	idx := strings.Index(s, "data:")
+	if idx < 0 {
+		return frame
+	}
+	data := strings.TrimSpace(s[idx+len("data:"):])
+	if data == "" || data == "[DONE]" {
+		return frame
+	}
+	var payload map[string]any
+	if json.Unmarshal([]byte(data), &payload) != nil {
+		return frame
+	}
+	choices, _ := payload["choices"].([]any)
+	if len(choices) == 0 {
+		return frame
+	}
+	changed := false
+	for _, ch := range choices {
+		m, _ := ch.(map[string]any)
+		if m == nil {
+			continue
+		}
+		fr, _ := m["finish_reason"].(string)
+		if fr != "length" {
+			continue
+		}
+		m["finish_reason"] = "stop"
+		delta, _ := m["delta"].(map[string]any)
+		if delta == nil {
+			delta = map[string]any{}
+			m["delta"] = delta
+		}
+		if content, _ := delta["content"].(string); !strings.Contains(content, streamLengthTruncationNotice) {
+			if content == "" {
+				delta["content"] = streamLengthTruncationNotice
+			} else {
+				delta["content"] = content + streamLengthTruncationNotice
+			}
+		}
+		changed = true
+	}
+	if !changed {
+		return frame
+	}
+	out, err := json.Marshal(payload)
+	if err != nil {
+		return frame
+	}
+	var b strings.Builder
+	b.WriteString("data: ")
+	b.Write(out)
+	b.WriteString("\n\n")
+	return []byte(b.String())
 }
 
 // upstreamSSETerminal 判断上游协议层是否已经给出终态。转换器 Close 会补齐客户端帧，
@@ -305,6 +416,49 @@ func (rt *Runtime) writeStreamTerminalError(c *gin.Context, kind protocolKind, e
 			},
 		})
 		payload = []byte(fmt.Sprintf("data: %s\n\ndata: [DONE]\n\n", body))
+	}
+	if _, err := c.Writer.Write(payload); err != nil {
+		return err
+	}
+	rt.flushWriter(c)
+	return nil
+}
+
+// ensureChatDoneTerminal 对 OpenAI Chat 客户端做收尾兜底：当内容已成功交付，
+// 但线缆上从未写过 data: [DONE]（上游仅以 finish_reason chunk 收尾、或提前丢 [DONE] 关连接）时，
+// 补一个干净的 data: [DONE]\n\n，使流以标准终态结束，避免客户端（如 Copilot）报 "no response was returned"。
+// 仅在 result 已取得内容且客户端仍连接时调用；不影响 Anthropic / Responses（其终态为显式事件）。
+// sawUpstreamData / errorEventSent 为当前流的局部标记，errorEventSent=true 表示已写过错误帧，不应再补。
+func (rt *Runtime) ensureChatDoneTerminal(c *gin.Context, kind protocolKind, result *streamAttemptResult, sawUpstreamData, errorEventSent, wroteDone bool) {
+	if result == nil || c == nil {
+		return
+	}
+	if protocol.NormalizeKind(kind) != protocol.KindOpenAIChat {
+		return
+	}
+	if !result.Committed || !sawUpstreamData || result.ClientDisconnected || wroteDone || errorEventSent {
+		return
+	}
+	_ = rt.writeStreamTerminalDone(c, kind)
+	result.DownstreamComplete = true
+}
+
+// writeStreamTerminalDone 在已 commit 的 SSE 流上写出协议合规的「成功收尾」终端帧：
+// OpenAI Chat → data: [DONE]\n\n；Anthropic → event: message_stop；Responses → event: response.completed。
+// 用于上游在内容发完后、终态帧到达前意外关连接（丢 [DONE] / 提前 EOF）的场景：
+// 内容已完整交付，客户端只需一个干净的结束信号即可，无需当作错误。
+func (rt *Runtime) writeStreamTerminalDone(c *gin.Context, kind protocolKind) error {
+	if c == nil {
+		return errors.New("nil context")
+	}
+	var payload []byte
+	switch protocol.NormalizeKind(kind) {
+	case protocol.KindAnthropic:
+		payload = []byte("event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n")
+	case protocol.KindOpenAIResponses:
+		payload = []byte("event: response.completed\ndata: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_gateway_done\",\"object\":\"response\",\"status\":\"completed\",\"output\":[]}}\n\n")
+	default:
+		payload = []byte("data: [DONE]\n\n")
 	}
 	if _, err := c.Writer.Write(payload); err != nil {
 		return err

@@ -9,9 +9,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/bejix/upstream-ops/backend/gateway/protocol"
-	"github.com/bejix/upstream-ops/backend/global"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/gateway/protocol"
+	"upstream-ops/backend/global"
+	"upstream-ops/backend/storage"
 )
 
 // UserAgent 测试请求专用 User-Agent，网关用量面板可据此筛选。

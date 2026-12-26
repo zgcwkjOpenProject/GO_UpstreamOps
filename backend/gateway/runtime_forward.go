@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/gateway/protocol"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/gateway/protocol"
+	"upstream-ops/backend/storage"
 	"github.com/gin-gonic/gin"
 )
 

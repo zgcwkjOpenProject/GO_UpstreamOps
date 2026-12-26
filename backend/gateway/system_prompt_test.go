@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/bejix/upstream-ops/backend/gateway/protocol"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/gateway/protocol"
+	"upstream-ops/backend/storage"
 )
 
 func TestApplySystemPromptRulesOrderScopeAndEndpoint(t *testing.T) {

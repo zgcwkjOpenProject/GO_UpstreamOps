@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/bejix/upstream-ops/backend/gateway/protocol"
+	"upstream-ops/backend/gateway/protocol"
 )
 
 // ModelMap 模型名映射（客户端 → 上游）；键 "*" 表示通配。

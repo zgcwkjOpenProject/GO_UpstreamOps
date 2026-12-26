@@ -7,12 +7,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/auth"
-	"github.com/bejix/upstream-ops/backend/channel"
-	"github.com/bejix/upstream-ops/backend/config"
-	"github.com/bejix/upstream-ops/backend/gateway"
-	"github.com/bejix/upstream-ops/backend/notify"
-	"github.com/bejix/upstream-ops/backend/scheduler"
+	"upstream-ops/backend/auth"
+	"upstream-ops/backend/channel"
+	"upstream-ops/backend/config"
+	"upstream-ops/backend/gateway"
+	"upstream-ops/backend/notify"
+	"upstream-ops/backend/scheduler"
 	"github.com/gin-gonic/gin"
 )
 

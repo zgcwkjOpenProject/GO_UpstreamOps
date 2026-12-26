@@ -5,7 +5,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/connector"
+	"upstream-ops/backend/connector"
 )
 
 // catalogTTL 上游目录缓存有效期。

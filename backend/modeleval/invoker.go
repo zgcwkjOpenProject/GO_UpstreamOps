@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/gateway"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/gateway"
+	"upstream-ops/backend/storage"
 )
 
 // UsageLookup 按网关 request id 查用量日志（由 storage.GatewayUsageLogs 实现）。

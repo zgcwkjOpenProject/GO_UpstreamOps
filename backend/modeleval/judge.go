@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/storage"
 )
 
 // RegexConfig regex 判定器配置。只匹配最终回答文本（不含推理内容）。

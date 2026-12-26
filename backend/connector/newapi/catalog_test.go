@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bejix/upstream-ops/backend/connector"
+	"upstream-ops/backend/connector"
 )
 
 // 精简自 https://ai.xem8k5.top/api/pricing 的真实响应。

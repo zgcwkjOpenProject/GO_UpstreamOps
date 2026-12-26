@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/notify"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/notify"
+	"upstream-ops/backend/storage"
 )
 
 // Notifier 通知分发（由 notify.Dispatcher 实现）。

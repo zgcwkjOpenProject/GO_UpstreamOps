@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bejix/upstream-ops/backend/storage"
 	"github.com/gin-gonic/gin"
+	"upstream-ops/backend/storage"
 )
 
 type channelListPageOut struct {

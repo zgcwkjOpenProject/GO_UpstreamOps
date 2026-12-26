@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/channel"
-	"github.com/bejix/upstream-ops/backend/config"
-	"github.com/bejix/upstream-ops/backend/connector"
-	"github.com/bejix/upstream-ops/backend/scheduler"
+	"upstream-ops/backend/channel"
+	"upstream-ops/backend/config"
+	"upstream-ops/backend/connector"
+	"upstream-ops/backend/scheduler"
 )
 
 type fakeHTTPConfigConnector struct {

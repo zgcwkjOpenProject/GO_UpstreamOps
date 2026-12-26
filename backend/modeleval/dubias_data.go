@@ -17,7 +17,7 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 
-	lmfpd "github.com/bejix/upstream-ops/backend/modeleval/dubias"
+	lmfpd "upstream-ops/backend/modeleval/dubias"
 )
 
 // ErrDubiasDataMissing dubias 参考数据缺失或校验失败：指纹用例直接记错误，不会静默通过。

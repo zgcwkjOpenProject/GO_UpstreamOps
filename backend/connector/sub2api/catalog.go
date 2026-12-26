@@ -19,7 +19,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/bejix/upstream-ops/backend/connector"
+	"upstream-ops/backend/connector"
 )
 
 type sub2CatalogSettings struct {

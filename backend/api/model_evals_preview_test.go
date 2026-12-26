@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/modeleval"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/modeleval"
+	"upstream-ops/backend/storage"
 	"github.com/gin-gonic/gin"
 )
 

@@ -2,8 +2,8 @@
 package gateway
 
 import (
-	"github.com/bejix/upstream-ops/backend/pkg/rateconvert"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/pkg/rateconvert"
+	"upstream-ops/backend/storage"
 )
 
 func (svc *Service) applyProviderRouteBilling(route *storage.GatewayRoute, p *storage.GatewayProvider) {

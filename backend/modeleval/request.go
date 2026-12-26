@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/bejix/upstream-ops/backend/gateway/protocol"
+	"upstream-ops/backend/gateway/protocol"
 )
 
 // defaultMaxOutputTokens 用例未设置输出上限时的默认值（Anthropic 必填 max_tokens）。

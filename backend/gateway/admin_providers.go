@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/storage"
 )
 
 // ListProviders 分页列直连渠道。

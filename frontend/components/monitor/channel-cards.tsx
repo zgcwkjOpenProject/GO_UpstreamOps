@@ -1358,26 +1358,26 @@ export function ChannelCards() {
                     </StatTile>
                     <StatTile label="今日消费">{money(c.today_cost)}</StatTile>
                     <StatTile label="累计消费">{money(c.total_cost)}</StatTile>
-                    <StatTile label="阈值 / 状态">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        <Tooltip delayDuration={150}>
-                          <TooltipTrigger asChild>
-                            <span className="truncate text-[11px] font-medium text-foreground">
-                              {c.balance_threshold > 0 ? money(c.balance_threshold) : "未设置"}
-                            </span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="text-xs">
-                            {c.balance_threshold > 0
-                              ? `余额低于 ${money(c.balance_threshold)} 时通知`
-                              : "未开启低余额通知"}
-                          </TooltipContent>
-                        </Tooltip>
-                        <span className="text-[10px] text-muted-foreground">/</span>
-                        <span className={cn("inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset", meta.cls)}>
-                          {meta.label}
-                        </span>
-                      </div>
-                    </StatTile>
+                    {c.balance_threshold > 0 ? (
+                      <StatTile label="阈值 / 状态">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <Tooltip delayDuration={150}>
+                            <TooltipTrigger asChild>
+                              <span className="truncate text-[11px] font-medium text-foreground">
+                                {money(c.balance_threshold)}
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="text-xs">
+                              {`余额低于 ${money(c.balance_threshold)} 时通知`}
+                            </TooltipContent>
+                          </Tooltip>
+                          <span className="text-[10px] text-muted-foreground">/</span>
+                          <span className={cn("inline-flex shrink-0 items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset", meta.cls)}>
+                            {meta.label}
+                          </span>
+                        </div>
+                      </StatTile>
+                    ) : null}
                     <ChannelSubscriptionUsageMetricTiles channel={c} />
                     {c.last_error ? (
                       <div className="col-span-3 rounded-md border border-border bg-muted/20 px-2.5 py-2">

@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/config"
-	"github.com/bejix/upstream-ops/backend/connector"
-	_ "github.com/bejix/upstream-ops/backend/connector/newapi"
-	"github.com/bejix/upstream-ops/backend/crypto"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/config"
+	"upstream-ops/backend/connector"
+	_ "upstream-ops/backend/connector/newapi"
+	"upstream-ops/backend/crypto"
+	"upstream-ops/backend/storage"
 )
 
 type fakeHTTPConfigConnector struct {

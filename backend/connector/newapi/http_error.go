@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/bejix/upstream-ops/backend/connector"
+	"upstream-ops/backend/connector"
 )
 
 // newAPIErrorBody 新版 NewAPI（rc.41+）web 接口错误体：

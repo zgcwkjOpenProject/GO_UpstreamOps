@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/notify"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/notify"
+	"upstream-ops/backend/storage"
 )
 
 // 调度参数。

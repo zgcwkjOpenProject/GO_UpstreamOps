@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/storage"
 )
 
 func (e *testEnv) candy(t *testing.T) *storage.ModelEvalCase {

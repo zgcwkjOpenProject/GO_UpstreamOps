@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bejix/upstream-ops/backend/connector"
+	"upstream-ops/backend/connector"
 )
 
 func TestNewAPIHTTPErrorRecognizesAccessTokenCodes(t *testing.T) {

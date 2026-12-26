@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/storage"
 )
 
 // ListRoutes 列出路由（库内顺序，不实时拉上游）。

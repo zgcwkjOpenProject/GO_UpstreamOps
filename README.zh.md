@@ -7,23 +7,6 @@
 > UpstreamOps 是一个面向 NewAPI / Sub2API 上游站点的集中监控与运维面板，用来统一管理上游账号、查看余额与消费、同步模型倍率、追踪倍率变化、维护上游 API Key、发起充值/兑换，并通过多种通知渠道推送余额告警、倍率变更、登录异常、监控异常和上游公告。
 同时内置 OpenAI / Claude / Responses / Gemini 兼容的请求转发网关：可创建网关密钥、绑定同步渠道或直连上游、按倍率与权重调度、协议互转、故障自动切换，并记录每次请求的用量与费用参考。
 
-
-## ❤️赞助商
-<details open>
-<summary>点击折叠</summary>
-
-<table>
-<tr>
-<td width="180"><a href="https://cmzi.com/aff/CHTVTQWE"><img src="https://zhenxiansheng-1251032746.file.myqcloud.com/Markdown/2020/12/29/zi-yuan-32.png" alt="cmzi.com" width="150"></a></td>
-<td>感谢 触摸云 赞助了本项目！触摸云 是一家专注海外云计算服务的品牌，提供香港云服务器、美国高防云服务器、物理服务器、防御与加速 CDN、自研 CDN 系统等产品。触摸云为本软件用户提供了特别优惠，使用
-<a href="https://cmzi.com/aff/CHTVTQWE">此链接</a></td>
-</tr>
-
-
-</table>
-
-</details>
-
 ## 为什么使用？
 
 当你同时维护多个 NewAPI / Sub2API 上游时，余额、消费、倍率、公告、API Key、订阅、充值入口和下游同步配置通常分散在不同后台。人工逐个登录检查不仅重复，而且很容易漏掉余额不足、倍率调整、登录失效、订阅即将到期或上游公告。
@@ -38,22 +21,6 @@ UpstreamOps 主要解决这些痛点：
 - 适配复杂网络环境：支持全局代理，并可按上游渠道、通知渠道、验证码服务分别决定是否走代理。
 
 它适合需要长期维护多个上游账号、关注余额和倍率变化、希望把上游运维从“人工看后台”变成“集中监控和主动告警”的场景。
-
-## 预览
-
-![UpstreamOps 预览 1](docs/images/demo1.png)
-
-![UpstreamOps 预览 2](docs/images/demo2.png)
-
-![UpstreamOps 预览 3](docs/images/demo3.png)
-
-![UpstreamOps 预览 4](docs/images/demo4.png)
-
-![UpstreamOps 预览 5](docs/images/demo5.png)
-
-![UpstreamOps 预览 6](docs/images/demo6.png)
-
-![UpstreamOps 预览 7](docs/images/demo7.png)
 
 ## 功能概览
 
@@ -297,9 +264,9 @@ UpstreamOps 主要解决这些痛点：
 
 ## 快速启动
 
-### Docker Compose（SQLite）
+### 本地运行（SQLite）
 
-默认使用 SQLite 单文件数据库，推荐直接用 Docker Compose：
+默认使用 SQLite 单文件数据库，推荐本地直接运行：
 
 ```bash
 cp .env.example .env
@@ -321,57 +288,49 @@ ADMIN_USERNAME=admin
 ADMIN_PASSWORD=请替换为强密码
 ```
 
-Docker 默认拉取 `ghcr.io/bejix/upstream-ops:${IMAGE_TAG:-latest}`，不会在本机编译镜像。配置和数据都会写入宿主机项目目录下的 `data/`。
+配置和数据都会写入本地项目目录下的 `data/`。
 
-启动：
+先构建前端，使其嵌入后端二进制：
 
 ```bash
-docker compose up -d
+cd frontend
+pnpm install
+pnpm build
+cd ..
+```
+
+然后启动服务：
+
+```bash
+go run ./cmd/server
 ```
 
 默认访问地址：
 
 ```text
-http://localhost:8080
+http://localhost:8418
 ```
 
-默认数据文件在容器内：
+默认数据文件：
 
 ```text
-/app/data/upstream-ops.db
+data/upstream-ops.db
 ```
 
-宿主机对应文件是项目根目录下的 `data/upstream-ops.db`。系统设置配置文件会持久化到 `data/config.yaml`。
-
-### 固定镜像版本
-
-默认镜像 Tag 来自 `.env`：
-
-```env
-IMAGE_TAG=latest
-```
-
-生产环境建议锁定具体版本，例如：
-
-```env
-IMAGE_TAG=v0.0.12
-```
+系统设置配置文件会持久化到 `data/config.yaml`。
 
 ## MySQL 部署
 
-如果不想使用 SQLite，可以叠加 MySQL 配置：
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.mysql.yml up -d
-```
-
-`.env` 至少设置：
+如果不想使用 SQLite，可在 `.env` 中设置如下参数：
 
 ```env
 APP_SECRET=请替换为 32 字节以上随机字符串
-MYSQL_DATABASE=upstreamops
-MYSQL_USER=upstreamops
-MYSQL_PASSWORD=请替换为数据库密码
+DATABASE_DRIVER=mysql
+DATABASE_HOST=127.0.0.1
+DATABASE_PORT=3306
+DATABASE_USER=upstreamops
+DATABASE_PASSWORD=请替换为数据库密码
+DATABASE_NAME=upstreamops
 MYSQL_ROOT_PASSWORD=请替换为 root 密码
 MYSQL_PORT=33069
 ```
@@ -381,14 +340,12 @@ MYSQL_PORT=33069
 ### 基础配置
 
 ```env
-HTTP_PORT=8080
-IMAGE_TAG=latest
+SERVER_PORT=8418
 SERVER_MODE=release
 LOG_LEVEL=info
 ```
 
-- `HTTP_PORT`：宿主机暴露端口。
-- `IMAGE_TAG`：镜像版本。
+- `SERVER_PORT`：后端监听端口。
 - `SERVER_MODE`：Gin 运行模式，通常为 `release`。
 - `LOG_LEVEL`：日志等级。
 
@@ -1271,7 +1228,7 @@ DELETE       /api/gateway/prices/:id
 ### dubias 指纹参考数据
 
 - 代码：`backend/modeleval/dubias/` 原样收录 dubias Go SDK（提交 `6140828b5d2831af20851305f1dbd5758d2b041a`，MIT 许可，Copyright (c) 2026 xqy2006，许可全文与来源说明见该目录的 `LICENSE`、`SOURCE.md`），挑战生成、数字解析与评分逻辑没有改写。
-- 数据：评分需要的参考库（`unified_bank.json` 与 `shared_detector.bin`，上游 `data/` 约 49MB）来自 dubias 项目。上游没有找到这些数据的单独许可说明，因此**不随程序或 Docker 镜像分发**。
+- 数据：评分需要的参考库（`unified_bank.json` 与 `shared_detector.bin`，上游 `data/` 约 49MB）来自 dubias 项目。上游没有找到这些数据的单独许可说明，因此**不随程序分发**。
 - 配置：
 
 ```yaml

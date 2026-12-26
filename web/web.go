@@ -3,7 +3,7 @@
 // 开发期 dist 目录只有 .gitkeep 占位，本地跑 `go run` 时 EmbeddedDist() 返回的 FS
 // 找不到 index.html，main.go 据此跳过静态 handler 注册（开发者用 vite dev server 即可）。
 //
-// Docker 构建期 Dockerfile 会先 `pnpm build` 把真正的 dist 拷到这个目录，
+// 本地前端 `pnpm build` 后真正的 dist 会生成到这个目录，
 // 然后 `go build` 把整棵 dist 嵌入二进制 — 部署只有一个 binary，无外部依赖。
 package web
 

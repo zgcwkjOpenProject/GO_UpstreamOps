@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/bejix/upstream-ops/backend/config"
+	"upstream-ops/backend/config"
 )
 
 func TestPricingCatalogSyncsRemoteByHash(t *testing.T) {

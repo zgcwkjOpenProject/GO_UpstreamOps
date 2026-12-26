@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bejix/upstream-ops/backend/connector"
+	"upstream-ops/backend/connector"
 )
 
 // catalogMaxBytes 单次响应读取上限。xem 全量为 24 KB；留足二开版的余量又不至于失控。

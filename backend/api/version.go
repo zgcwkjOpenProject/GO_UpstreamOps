@@ -11,13 +11,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bejix/upstream-ops/backend/config"
-	"github.com/bejix/upstream-ops/backend/global"
+	"upstream-ops/backend/config"
+	"upstream-ops/backend/global"
 	"github.com/gin-gonic/gin"
 )
 
 const (
-	githubRepoURL              = "https://github.com/bejix/upstream-ops"
+	githubRepoURL              = "https://upstream-ops"
 	defaultGitHubLatestRelease = "https://api.github.com/repos/bejix/upstream-ops/releases/latest"
 )
 

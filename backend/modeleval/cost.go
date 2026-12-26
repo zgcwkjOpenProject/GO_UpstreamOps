@@ -6,8 +6,8 @@ import (
 	"sort"
 	"unicode/utf8"
 
-	"github.com/bejix/upstream-ops/backend/gateway"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/gateway"
+	"upstream-ops/backend/storage"
 )
 
 // Pricer 模型价格（由 gateway.PricingCatalog 实现）。

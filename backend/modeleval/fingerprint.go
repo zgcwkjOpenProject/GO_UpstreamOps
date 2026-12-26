@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	lmfpd "github.com/bejix/upstream-ops/backend/modeleval/dubias"
-	"github.com/bejix/upstream-ops/backend/storage"
+	lmfpd "upstream-ops/backend/modeleval/dubias"
+	"upstream-ops/backend/storage"
 )
 
 // FingerprintCaseKey dubias 指纹内置用例键。

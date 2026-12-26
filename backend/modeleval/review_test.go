@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/bejix/upstream-ops/backend/notify"
-	"github.com/bejix/upstream-ops/backend/storage"
+	"upstream-ops/backend/notify"
+	"upstream-ops/backend/storage"
 )
 
 const validPelicanHTML = `<!doctype html><html><head><style>@keyframes r{to{transform:rotate(1turn)}}</style></head>` +
